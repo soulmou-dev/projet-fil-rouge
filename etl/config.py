@@ -16,13 +16,15 @@ DATABASE_URL = (
 # Catalogue des flux Open Data
 SOURCES = {
     "conso_epci": {
-        "url": f"{os.getenv('ODRE_BASE_URL')}/conso-epci-annuelle/records",
-        "format": "ods",       # JSON avec clé "results"
+        "url": f"{os.getenv('ODRE_BASE_URL')}/conso-epci-annuelle/exports/json",
+        "format": "ods",
+        "date_col": "annee",
         "table": "conso_epci_annuelle",
     },
     "conso_quotidienne": {
-        "url": f"{os.getenv('ODRE_BASE_URL')}/consommation-quotidienne-brute-regionale/records",
+        "url": f"{os.getenv('ODRE_BASE_URL')}/consommation-quotidienne-brute-regionale/exports/json",
         "format": "ods",
+        "date_col": "date",
         "table": "conso_quotidienne_regionale",
     },
     "conso_region_annuelle": {
@@ -36,11 +38,12 @@ SOURCES = {
         "table": "base_carbone_ademe",
     },
     "population_regions": {
-        "url": f"{os.getenv('OFGL_BASE_URL')}/populations-ofgl-regions/records",
+        "url": f"{os.getenv('OFGL_BASE_URL')}/populations-ofgl-regions/exports/json",
         "format": "ods",
+        "date_col": "annee",
         "table": "population_regions",
     },
-     "tarifs_elec_residentiel": {
+    "tarifs_elec_residentiel": {
         "url": f"{os.getenv('EUROSTAT_BASE_URL')}/nrg_pc_204?geo=FR&currency=EUR&unit=KWH",
         "format": "jsonstat",  # JSON-stat 2.0 (Eurostat Ménages)
         "table": "tarifs_elec_residentiel",
