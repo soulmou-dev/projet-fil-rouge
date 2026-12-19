@@ -6,13 +6,24 @@ Pipeline automatisé en Python permettant d'extraire des données depuis une API
 
 ```text
 projet-fil-rouge/
-├── data/               # Données brutes ou fichiers intermédiaires
-├── sql/                # Scripts de création de base et de tables (schema.sql)
-├── src/                # Code source du pipeline (extract, transform, load)
-├── main.py             # Point d'entrée principal
-├── .env.example        # Modèle des variables d'environnement
-├── requirements.txt    # Dépendances Python
-└── README.md
+├── .env                  # Vos vrais identifiants (MariaDB, clé API) -> ignoré par Git
+├── .env.example          # Modèle sans mots de passe -> envoyé sur GitHub
+├── .gitignore            # Exclut .venv/, .env, __pycache__/, logs/
+├── requirements.txt      # Vos dépendances exactes
+├── README.md             # Documentation du projet
+├── main.py               # Point d'entrée unique : orchestre E -> T -> L
+│
+├── sql/
+│   └── schema.sql        # Script SQL de création des tables MariaDB
+│
+├── logs/                 # Dossier pour le journal d'exécution (etl.log)
+│
+└── etl/                  # Package Python contenant la logique métier
+    ├── __init__.py       # Fichier vide (indique à Python que etl/ est un package)
+    ├── config.py         # Charge le fichier .env et centralise les constantes
+    ├── extract.py        # ÉTAPE 1 : Appels API REST (requests) -> list[dict]
+    ├── transform.py      # ÉTAPE 2 : Nettoyage et typage (Pandas/NumPy) -> DataFrame
+    └── load.py           # ÉTAPE 3 : Connexion SQLAlchemy et insertion MariaDB
 ```
 
 ## Prérequis

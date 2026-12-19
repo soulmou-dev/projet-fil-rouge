@@ -1,0 +1,26 @@
+# Environnement virtuel Python
+.venv/
+venv/
+env/
+
+# Fichiers de secrets et mots de passe
+.env
+*.env
+!.env.example
+
+# Fichiers compilés et caches Python
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Journaux (logs) et données locales volumineuses
+*.log
+*.db
+*.sqlite3
+
+# Configuration locale de l'éditeur (VS Code)
+.vscode/
+
+# Fichiers système (Windows / macOS)
+Thumbs.db
+.DS_Store
