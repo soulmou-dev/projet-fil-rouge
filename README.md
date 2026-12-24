@@ -21,6 +21,7 @@ projet-fil-rouge/
 └── etl/                  # Package Python contenant la logique métier
     ├── __init__.py       # Fichier vide (indique à Python que etl/ est un package)
     ├── config.py         # Charge le fichier .env et centralise les constantes
+    ├── logger.py         # journal d'exécution (logging)
     ├── extract.py        # ÉTAPE 1 : Appels API REST (requests) -> list[dict]
     ├── transform.py      # ÉTAPE 2 : Nettoyage et typage (Pandas/NumPy) -> DataFrame
     └── load.py           # ÉTAPE 3 : Connexion SQLAlchemy et insertion MariaDB
