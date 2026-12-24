@@ -5,24 +5,56 @@ from .config import SOURCES
 from datetime import datetime
 import time
 
-def _fetch_ods(url: str, date_col: str | None = None, years: int = 10) -> pd.DataFrame:
-    """Récupère les données OpenDataSoft v2.1 (/exports/json) filtrées sur les N dernières années."""
+def _fetch_ods(
+    url: str,
+    date_col: str | None = None,
+    select: str | None = None,
+    group_by: str | None = None,
+    years: int = 10,
+) -> pd.DataFrame:
+    """Récupère les données pré-agrégées d'OpenDataSoft v2.1 (/records), avec pagination, filtrées sur les N dernières années."""
     annee_min = datetime.now().year - years
-    params = {}
+    base_params: dict[str, str | int] = {"limit": 100}
 
-    if date_col == "date":
-        params["where"] = f"date >= '{annee_min}-01-01'"
+    if date_col in ("date", "date_heure"):
+        base_params["where"] = f"{date_col} >= '{annee_min}-01-01'"
     elif date_col:
-        params["where"] = f"{date_col} >= '{annee_min}'"
+        base_params["where"] = f"{date_col} >= '{annee_min}'"
 
-    response = requests.get(url, params=params, timeout=120)
-    response.raise_for_status()
-    return pd.DataFrame(response.json())
+    if select:
+        base_params["select"] = select
+    if group_by:
+        base_params["group_by"] = group_by
+
+    all_records = []
+    offset = 0
+
+    while True:
+        params = {**base_params, "offset": offset}
+        response = requests.get(url, params=params, timeout=60)
+        response.raise_for_status()
+        payload = response.json()
+
+        results = payload.get("results", [])
+        all_records.extend(results)
+
+        total_count = payload.get("total_count", 0)
+        offset += len(results)
+        if not group_by:
+            total_count = payload.get("total_count", 0)
+            if not results or offset >= total_count:
+                break
+        else:
+            if len(results) < 100:
+                break
+
+    return pd.DataFrame(all_records)
 
 
-def _fetch_tabular(url: str) -> pd.DataFrame:
+
+def _fetch_tabular(url: str, params: dict | None = None) -> pd.DataFrame:
     """Récupère les enregistrements d'une API Tabulaire data.gouv.fr (liste JSON directe)."""
-    response = requests.get(url, timeout=30)
+    response = requests.get(url, params=params, timeout=30)
     response.raise_for_status()
     data = response.json()
     return pd.DataFrame(data)
@@ -70,7 +102,6 @@ def extract_source(source_name: str, years: int = 10) -> pd.DataFrame:
     source_cfg = SOURCES[source_name]
     url = source_cfg["url"]
     fmt = source_cfg["format"]
-    date_col=source_cfg.get("date_col")
 
     start_time = time.perf_counter()  # Démarrage du chronomètre
 
@@ -78,10 +109,16 @@ def extract_source(source_name: str, years: int = 10) -> pd.DataFrame:
         logging.info("Début d'extraction : %s (%s)", source_name, fmt)
 
         if fmt == "ods":
-            df = _fetch_ods(url, date_col, years)
+            df = _fetch_ods(
+                url,
+                date_col=source_cfg.get("date_col"),
+                select=source_cfg.get("select"),
+                group_by=source_cfg.get("group_by"),
+                years=years,
+            )
+
         elif fmt == "tabular":
-            df = _fetch_tabular(url)
-            df = df.head(5)
+            df = _fetch_tabular(url, params=source_cfg.get("params"))
         elif fmt == "jsonstat":
             df = _fetch_jsonstat(url)
         else:
@@ -94,7 +131,8 @@ def extract_source(source_name: str, years: int = 10) -> pd.DataFrame:
     except requests.exceptions.Timeout:
         logging.error("Délai d'attente dépassé (30s) pour la source '%s' : %s", source_name, url)
     except requests.exceptions.HTTPError as e:
-        logging.error("Erreur HTTP (%s) pour '%s' : %s", e.response.status_code, source_name, e)
+        #logging.error("Erreur HTTP (%s) pour '%s' : %s", e.response.status_code, source_name, e)
+        logging.error("Erreur HTTP (%s) pour '%s' : %s", e.response.status_code, source_name, e.response.text)
     except requests.exceptions.RequestException:
         logging.exception("Erreur réseau lors de l'appel à '%s'", source_name)
     except (KeyError, ValueError, TypeError):
@@ -123,3 +161,6 @@ if __name__ == "__main__":
         print(f"{'='*50}")
         if not df.empty:
             print(df.head(5))
+    #print(all_data["base_carbone"].tolist())
+    #all_data["base_carbone"].info()
+    
